@@ -1,6 +1,6 @@
 .gradle
 .idea
-*/build
+build
 
 # Do not publish input files
 */src/**/Day?.txt

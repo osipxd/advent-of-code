@@ -18,4 +18,4 @@ day=${task#*/}
 
 module="advent-of-code-$year"
 class="Day${day}Kt"
-./amper run -m "$module" --main-class "$class" --working-dir "$module"
+./kotlin run -m "$module" --main-class "$class" --working-dir "$module"
