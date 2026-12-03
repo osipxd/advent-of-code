@@ -2,6 +2,7 @@ import lib.matrix.Matrix
 import lib.matrix.Position
 import lib.matrix.positionsOf
 import lib.matrix.readMatrix
+import lib.pairCombinations
 import kotlin.collections.filter
 
 private const val DAY = "Day03"
@@ -24,35 +25,13 @@ fun main() {
 }
 
 private fun part1(map: Map): Int {
-    var count = 0
-    for (row in map.rowIndices) {
-        for (col1 in map.treeColumns(row, 0)) {
-            for (col2 in map.treeColumns(row, col1 + 1)) {
-                val delta = col2 - col1
-                if (map.getOrNull(row + delta, col1) == '#' && map.getOrNull(row + delta, col2) == '#') {
-                    count++
-                }
-            }
-        }
-    }
-    return count
+    val trees = map.positionsOf('#').toList()
+    return trees.pairCombinations().count { (pos1, pos2) -> pos1.row == pos2.row && map.isSquare(pos1, pos2) }
 }
 
-private fun Map.treeColumns(row: Int, startCol: Int = 0) = (startCol..lastColumnIndex).filter { getOrNull(row, it) == '#' }
-
 private fun part2(map: Map): Int {
-    var count = 0
     val trees = map.positionsOf('#').toList()
-
-    for (i in trees.indices) {
-        val pos1 = trees[i]
-        for (j in i..trees.lastIndex) {
-            val pos2 = trees[j]
-            if (pos2.column > pos1.column && map.isSquare(pos1, pos2)) count++
-        }
-    }
-
-    return count
+    return trees.pairCombinations().count { (pos1, pos2) -> pos2.column > pos1.column && map.isSquare(pos1, pos2) }
 }
 
 private fun Map.isSquare(pos1: Position, pos2: Position): Boolean {
