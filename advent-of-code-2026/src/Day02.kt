@@ -11,13 +11,26 @@ fun main() {
         measureAnswer { part1(input()) }
     }
 
-    //"Part 2" {
-    //    part2(testInput()) shouldBe 0
-    //    measureAnswer { part2(input()) }
-    //}
+    "Part 2" {
+        part2("rybryb") shouldBe 32
+        part2("roygbvroygbvroygbv") shouldBe 103
+        measureAnswer { part2(input()) }
+    }
 }
 
-private fun part1(program: String): Int {
+private fun part1(program: String): Int = calculateDistance(program)
+
+private fun part2(program: String): Int {
+    val counts = program.groupingBy { it }.eachCount()
+    val rearranged = buildString {
+        for (color in "r" + PATTERN.drop(1).reversed()) {
+            repeat(counts.getOrDefault(color, 0)) { append(color) }
+        }
+    }
+    return calculateDistance(rearranged)
+}
+
+private fun calculateDistance(program: String): Int {
     var distance = 0
     var patternIndex = 0
     for (color in program) {
@@ -30,7 +43,5 @@ private fun part1(program: String): Int {
 
     return distance
 }
-
-private fun part2(input: String): Int = TODO()
 
 private fun readInput(name: String) = readText(name)
