@@ -29,9 +29,9 @@ class Matrix<T>(
         value = { row, column -> lines[row][column] }
     )
 
-    fun rows(): List<List<T>> = values.chunked(columnCount)
+    fun rows(): List<MatrixRow<T>> = rowIndices.map(::row)
 
-    fun row(row: Int): List<T> = values.slice(index(row, 0)..index(row, lastColumnIndex))
+    fun row(row: Int): MatrixRow<T> = MatrixRow(this, row)
 
     fun column(column: Int): List<T> = buildList {
         for (row in rowIndices) add(this@Matrix[row, column])
@@ -51,12 +51,21 @@ class Matrix<T>(
     override fun iterator(): Iterator<T> = values.iterator()
 }
 
+/** Read-only view of the [rowIndex]-th row of the [matrix]. */
+class MatrixRow<T>(private val matrix: Matrix<T>, val rowIndex: Int) : AbstractList<T>() {
+    override val size: Int get() = matrix.columnCount
+    override fun get(index: Int): T = matrix[rowIndex, index]
+}
+
 fun Matrix<*>.positions(): Sequence<Position> =
     sequence { for (row in rowIndices) for (column in columnIndices) yield(Position(row, column)) }
 
 fun <T> Matrix<T>.firstPositionOf(value: T): Position = positionsOf(value).first()
 
 fun <T> Matrix<T>.positionsOf(value: T): Sequence<Position> = valuePositions { it == value }
+
+fun <T> MatrixRow<T>.positionsOf(value: T): List<Position> =
+    indices.filter { this[it] == value }.map { Position(rowIndex, it) }
 
 inline fun <T> Matrix<T>.valuePositions(crossinline predicate: (T) -> Boolean): Sequence<Position> =
     positions().filter { predicate(this[it]) }

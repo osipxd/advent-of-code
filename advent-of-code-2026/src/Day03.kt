@@ -2,8 +2,6 @@ import lib.matrix.Matrix
 import lib.matrix.Position
 import lib.matrix.positionsOf
 import lib.matrix.readMatrix
-import lib.pairCombinations
-import kotlin.collections.filter
 
 private const val DAY = "Day03"
 
@@ -24,14 +22,12 @@ fun main() {
     }
 }
 
-private fun part1(map: Map): Int {
-    val trees = map.positionsOf('#').toList()
-    return trees.pairCombinations().count { (pos1, pos2) -> pos1.row == pos2.row && map.isSquare(pos1, pos2) }
-}
+private fun part1(map: Map): Int =
+    map.rows().sumOf { row -> row.positionsOf('#').countPairs(map::isSquare) }
 
 private fun part2(map: Map): Int {
     val trees = map.positionsOf('#').toList()
-    return trees.pairCombinations().count { (pos1, pos2) -> pos2.column > pos1.column && map.isSquare(pos1, pos2) }
+    return trees.countPairs { pos1, pos2 -> pos2.column > pos1.column && map.isSquare(pos1, pos2) }
 }
 
 private fun Map.isSquare(pos1: Position, pos2: Position): Boolean {
@@ -44,3 +40,11 @@ private fun Map.isSquare(pos1: Position, pos2: Position): Boolean {
 }
 
 private fun readInput(name: String) = readMatrix(name)
+
+// Utils
+
+inline fun <T> List<T>.countPairs(predicate: (T, T) -> Boolean): Int {
+    var count = 0
+    for (i in indices) for (j in (i + 1)..lastIndex) if (predicate(get(i), get(j))) count++
+    return count
+}
