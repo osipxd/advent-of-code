@@ -1,33 +1,43 @@
 import lib.matrix.Matrix
 import lib.matrix.Position
 import lib.matrix.positionsOf
-import lib.matrix.readMatrix
-
-private const val DAY = "Day03"
+import lib.matrix.toMatrix
 
 private typealias Map = Matrix<Char>
 
-fun main() {
-    fun testInput(i: Int) = readInput("${DAY}_test$i")
-    fun input() = readInput(DAY)
+fun main() = task(3) {
+    parseInput { lines().toMatrix() }
 
-    "Part 1" {
-        part1(testInput(1)) shouldBe 5
-        measureAnswer { part1(input()) }
+    part1 { map ->
+        map.rows().sumOf { row -> row.positionsOf('#').countPairs(map::isSquare) }
     }
 
-    "Part 2" {
-        part2(testInput(2)) shouldBe 196
-        measureAnswer { part2(input()) }
+    part2 { map ->
+        val trees = map.positionsOf('#').toList()
+        trees.countPairs { pos1, pos2 -> pos2.column > pos1.column && map.isSquare(pos1, pos2) }
     }
-}
 
-private fun part1(map: Map): Int =
-    map.rows().sumOf { row -> row.positionsOf('#').countPairs(map::isSquare) }
+    example(part1 = 5) {
+        """
+        #.#.#
+        .....
+        #.#.#
+        .....
+        #.#.#
+        """
+    }
 
-private fun part2(map: Map): Int {
-    val trees = map.positionsOf('#').toList()
-    return trees.countPairs { pos1, pos2 -> pos2.column > pos1.column && map.isSquare(pos1, pos2) }
+    example(part2 = 196) {
+        """
+        #######
+        #######
+        #######
+        #######
+        #######
+        #######
+        #######
+        """
+    }
 }
 
 private fun Map.isSquare(pos1: Position, pos2: Position): Boolean {
@@ -38,8 +48,6 @@ private fun Map.isSquare(pos1: Position, pos2: Position): Boolean {
 
     return getOrNull(row1 + deltaCol, col1 - deltaRow) == '#' && getOrNull(row2 + deltaCol, col2 - deltaRow) == '#'
 }
-
-private fun readInput(name: String) = readMatrix(name)
 
 // Utils
 

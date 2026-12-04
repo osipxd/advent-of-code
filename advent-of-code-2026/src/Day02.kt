@@ -1,33 +1,24 @@
-private const val DAY = "Day02"
-
 private const val PATTERN = "roygbv"
 
-fun main() {
-    fun input() = readInput(DAY)
+fun main() = task(2) {
+    parseInput { text }
 
-    "Part 1" {
-        part1("obbvb") shouldBe 16
-        part1("vvvvvv") shouldBe 35
-        measureAnswer { part1(input()) }
-    }
+    part1(::calculateDistance)
 
-    "Part 2" {
-        part2("rybryb") shouldBe 32
-        part2("roygbvroygbvroygbv") shouldBe 103
-        measureAnswer { part2(input()) }
-    }
-}
-
-private fun part1(program: String): Int = calculateDistance(program)
-
-private fun part2(program: String): Int {
-    val counts = program.groupingBy { it }.eachCount()
-    val rearranged = buildString {
-        for (color in "r" + PATTERN.drop(1).reversed()) {
-            repeat(counts.getOrDefault(color, 0)) { append(color) }
+    part2 { program ->
+        val counts = program.groupingBy { it }.eachCount()
+        val rearranged = buildString {
+            for (color in "r" + PATTERN.drop(1).reversed()) {
+                repeat(counts.getOrDefault(color, 0)) { append(color) }
+            }
         }
+        calculateDistance(rearranged)
     }
-    return calculateDistance(rearranged)
+
+    example(part1 = 16) { "obbvb" }
+    example(part1 = 35) { "vvvvvv" }
+    example(part2 = 32) { "rybryb" }
+    example(part2 = 103) { "roygbvroygbvroygbv" }
 }
 
 private fun calculateDistance(program: String): Int {
@@ -43,5 +34,3 @@ private fun calculateDistance(program: String): Int {
 
     return distance
 }
-
-private fun readInput(name: String) = readText(name)

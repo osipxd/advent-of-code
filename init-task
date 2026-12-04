@@ -23,5 +23,5 @@ cd "$module/src"
 cp "DayX.kt" "$filename.kt"
 sed -i '' "s/DayX/$filename/g" "$filename.kt"
 
-touch "$filename.txt" "${filename}_test.txt"
+touch "$filename.txt"
 git add .
