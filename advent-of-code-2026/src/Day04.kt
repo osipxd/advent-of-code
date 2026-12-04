@@ -2,10 +2,7 @@ fun main() = task(4) {
     parseInput { lines() }
 
     part1 { input -> input.sumOf(::minimalCost) }
-
-    part2 { input ->
-        TODO()
-    }
+    part2 { input -> minimalCost(input.joinToString(separator = "")) }
 
     example(part1 = 16) {
         """
@@ -17,17 +14,36 @@ fun main() = task(4) {
         ???
         """
     }
+
+    example(part2 = 16) {
+        """
+        rro??
+        ?g
+        ?g???
+        ??r?????
+        ??g?
+        ??
+        yy?v?o
+        ???v
+        b?g??
+        ?y??v?or
+        ????r?o
+        ??
+        ?????
+        ?r??v?r
+        """
+    }
 }
 
 private fun minimalCost(barcode: String): Int {
     for (length in 1..barcode.length) {
-        val instruction = barcode.take(length).toCharArray()
-        if (isValidInstruction(barcode, instruction)) return length
+        val instructions = barcode.take(length).toCharArray()
+        if (areValidInstructions(barcode, instructions)) return length
     }
     error("No valid instruction found")
 }
 
-private fun isValidInstruction(barcode: String, instructions: CharArray): Boolean {
+private fun areValidInstructions(barcode: String, instructions: CharArray): Boolean {
     var instructionIndex = 0
     for (i in instructions.size..barcode.lastIndex) {
         val instruction = instructions[instructionIndex]
