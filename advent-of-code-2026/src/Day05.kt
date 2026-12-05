@@ -1,32 +1,30 @@
 fun main() = task(5) {
     parseInput { text.split(" ").map { it.trim('[', ']') }.map(Operation::parse) }
 
-    part1 { operations -> countNumbers(operations, presses = 3) }
+    part1 { operations -> countNumbers(operations, pressesLimit = 3) }
+    part2 { operations -> countNumbers(operations, isValid = { it <= 9999 }) }
 
-    part2 { operations ->
-        TODO()
-    }
-
-    example(part1 = 4268) { "[9] [*9] [/2] [1->9] [oct] [bksp]" }
+    example(part1 = 4268, part2 = 35332647) { "[9] [*9] [/2] [1->9] [oct] [bksp]" }
 }
 
-private fun countNumbers(operations: List<Operation>, presses: Int): Long {
+private fun countNumbers(operations: List<Operation>, pressesLimit: Int = -1, isValid: (Int) -> Boolean = { true }): Long {
     val seen = mutableMapOf<Long, Int>()
     val queue = ArrayDeque<Pair<Long, Int>>()
 
     fun addNext(value: Long, presses: Int) {
         val seenPresses = seen[value]
-        if (seenPresses == null || seenPresses < presses) {
+        if (seenPresses == null || presses < seenPresses) {
             seen[value] = presses
-            if (presses > 0) queue.add(value to presses)
+            if (pressesLimit == -1 || presses < pressesLimit) queue.add(value to presses)
         }
     }
 
-    addNext(0L, presses)
+    addNext(0L, 0)
     while (queue.isNotEmpty()) {
         val (value, presses) = queue.removeFirst()
         for (operation in operations) {
-            addNext(operation.execute(value), presses - 1)
+            val nextValue = operation.execute(value)
+            if (isValid(nextValue.toInt())) addNext(nextValue, presses + 1)
         }
     }
 
