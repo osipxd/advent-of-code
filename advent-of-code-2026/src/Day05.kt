@@ -7,11 +7,15 @@ fun main() = task(5) {
     example(part1 = 4268, part2 = 35332647) { "[9] [*9] [/2] [1->9] [oct] [bksp]" }
 }
 
-private fun countNumbers(operations: List<Operation>, pressesLimit: Int = -1, isValid: (Int) -> Boolean = { true }): Long {
-    val seen = mutableMapOf<Long, Int>()
-    val queue = ArrayDeque<Pair<Long, Int>>()
+private fun countNumbers(
+    operations: List<Operation>,
+    pressesLimit: Int = -1,
+    isValid: (Int) -> Boolean = { true },
+): Int {
+    val seen = mutableMapOf<Int, Int>()
+    val queue = ArrayDeque<Pair<Int, Int>>()
 
-    fun addNext(value: Long, presses: Int) {
+    fun addNext(value: Int, presses: Int) {
         val seenPresses = seen[value]
         if (seenPresses == null || presses < seenPresses) {
             seen[value] = presses
@@ -19,12 +23,12 @@ private fun countNumbers(operations: List<Operation>, pressesLimit: Int = -1, is
         }
     }
 
-    addNext(0L, 0)
+    addNext(value = 0, presses = 0)
     while (queue.isNotEmpty()) {
         val (value, presses) = queue.removeFirst()
         for (operation in operations) {
             val nextValue = operation.execute(value)
-            if (isValid(nextValue.toInt())) addNext(nextValue, presses + 1)
+            if (isValid(nextValue)) addNext(nextValue, presses + 1)
         }
     }
 
@@ -32,17 +36,17 @@ private fun countNumbers(operations: List<Operation>, pressesLimit: Int = -1, is
 }
 
 private fun interface Operation {
-    fun execute(current: Long): Long
+    fun execute(current: Int): Int
 
     companion object {
-        val Oct = Operation { it.toString(radix = 8).toLong() }
+        val Oct = Operation { it.toString(radix = 8).toInt() }
         val Bksp = Operation { it / 10 }
         fun Append(digit: Int) = Operation { it * 10 + digit }
         fun Multiply(digit: Int) = Operation { it * digit }
         fun Divide(digit: Int) = Operation { it / digit }
-        fun Replace(from: Char, to: Char) = Operation { it.toString().replace(from, to).toLong() }
+        fun Replace(from: Char, to: Char) = Operation { it.toString().replace(from, to).toInt() }
 
-        fun parse(notation: String): Operation =  when {
+        fun parse(notation: String): Operation = when {
             notation == "oct" -> Oct
             notation == "bksp" -> Bksp
             notation.startsWith("/") -> Divide(notation[1].digitToInt())
