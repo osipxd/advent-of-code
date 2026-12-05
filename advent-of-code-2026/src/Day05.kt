@@ -1,0 +1,56 @@
+fun main() = task(5) {
+    parseInput { text.split(" ").map { it.trim('[', ']') }.map(Operation::parse) }
+
+    part1 { operations -> countNumbers(operations, presses = 3) }
+
+    part2 { operations ->
+        TODO()
+    }
+
+    example(part1 = 4268) { "[9] [*9] [/2] [1->9] [oct] [bksp]" }
+}
+
+private fun countNumbers(operations: List<Operation>, presses: Int): Long {
+    val seen = mutableMapOf<Long, Int>()
+    val queue = ArrayDeque<Pair<Long, Int>>()
+
+    fun addNext(value: Long, presses: Int) {
+        val seenPresses = seen[value]
+        if (seenPresses == null || seenPresses < presses) {
+            seen[value] = presses
+            if (presses > 0) queue.add(value to presses)
+        }
+    }
+
+    addNext(0L, presses)
+    while (queue.isNotEmpty()) {
+        val (value, presses) = queue.removeFirst()
+        for (operation in operations) {
+            addNext(operation.execute(value), presses - 1)
+        }
+    }
+
+    return seen.keys.sum()
+}
+
+private fun interface Operation {
+    fun execute(current: Long): Long
+
+    companion object {
+        val Oct = Operation { it.toString(radix = 8).toLong() }
+        val Bksp = Operation { it / 10 }
+        fun Append(digit: Int) = Operation { it * 10 + digit }
+        fun Multiply(digit: Int) = Operation { it * digit }
+        fun Divide(digit: Int) = Operation { it / digit }
+        fun Replace(from: Char, to: Char) = Operation { it.toString().replace(from, to).toLong() }
+
+        fun parse(notation: String): Operation =  when {
+            notation == "oct" -> Oct
+            notation == "bksp" -> Bksp
+            notation.startsWith("/") -> Divide(notation[1].digitToInt())
+            notation.startsWith("*") -> Multiply(notation[1].digitToInt())
+            notation.contains("->") -> Replace(notation[0], notation[3])
+            else -> Append(notation.toInt())
+        }
+    }
+}
