@@ -1,10 +1,8 @@
-private typealias Position = Pair<Int, Int>
-
 fun main() = task(6) {
     parseInput { lines().map(Connection::parse) }
 
     part1 { input ->
-        val grid = Grid.build(input)
+        val grid = Grid(input)
         var center: Int?
         do {
             grid.dropOuterCircle()
@@ -15,23 +13,18 @@ fun main() = task(6) {
     }
 
     part2 { input ->
-        val grid = Grid.build(input)
+        val grid = Grid(input)
         val target = 2026
-        val positions = mutableMapOf(
-            1 to Position(47, 30),
-            2 to Position(29, 59),
-            3 to Position(56, 35),
-        )
 
-        // Trim the grid a bit. Because why not?
-        while ((positions.keys + target).none(grid::isOuterCircle)) {
-            grid.dropOuterCircle()
-        }
-        check(grid.isOuterCircle(1) && grid.isOuterCircle(3)) {
-            "Points 1 and 3 are expected to show bottom-right corner"
-        }
+        val point1 = Point(47, 30)
+        val point3 = Point(56, 35)
+        val anchorPoints = listOf(1, 3)
 
-        // Find top and right side points
+        // Trim the grid a bit, so points 1 and 3 are on the sides of the grid
+        while (anchorPoints.none(grid::isOuterCircle)) grid.dropOuterCircle()
+        check(anchorPoints.all(grid::isOuterCircle)) { "Points 1 and 3 are expected to show top-right corner" }
+
+        // Find top and right sides
         val corners = grid.corners()
         val (topRight, topLeft, bottomRight) = corners.sortedBy { grid.path(it, 1).size }
         val topSide = grid.path(topLeft, topRight)
@@ -41,8 +34,8 @@ fun main() = task(6) {
         val diffTop = grid.path(target) { it in topSide }.size
         val diffRight = grid.path(target) { it in rightSide }.size
 
-        val x = positions.getValue(3).first - diffRight
-        val y = positions.getValue(1).second + diffTop
+        val x = point3.x - diffRight
+        val y = point1.y + diffTop
         "$x,$y"
     }
 
@@ -59,9 +52,13 @@ fun main() = task(6) {
     }
 }
 
-private class Grid {
-    private val connections: MutableMap<Int, MutableList<Int>> = mutableMapOf()
+private class Grid(initialConnections: List<Connection>) {
+    private val connections: MutableMap<Int, MutableSet<Int>> = mutableMapOf()
     private val outerCircle: MutableSet<Int> = mutableSetOf()
+
+    init {
+        for (connection in initialConnections) addConnection(connection)
+    }
 
     fun isOuterCircle(light: Int) = light in outerCircle
     fun corners() = outerCircle.filter { connections[it]?.size == 2 }
@@ -69,59 +66,54 @@ private class Grid {
     fun path(from: Int, to: Int) = path(from, reached = { it == to })
 
     fun path(from: Int, reached: (Int) -> Boolean): Set<Int> {
-        val seen = mutableSetOf<Int>()
-        val queue = ArrayDeque<Pair<Int, Set<Int>>>()
+        val parents = mutableMapOf<Int, Int?>(from to null)
+        val queue = ArrayDeque<Int>()
+        queue.add(from)
 
-        fun addNext(next: Int, distance: Set<Int>) {
-            if (seen.add(next)) queue.add(next to distance)
-        }
-
-        addNext(from, emptySet())
         while (queue.isNotEmpty()) {
-            val (current, path) = queue.removeFirst()
-            if (reached(current)) return path
-            connections[current]?.forEach { addNext(it, path + it) }
+            val current = queue.removeFirst()
+            if (reached(current)) {
+                return generateSequence(current) { parents[it] }.takeWhile { it != from }.toSet()
+            }
+            connections[current]?.forEach { next ->
+                if (next !in parents) {
+                    parents[next] = current
+                    queue.add(next)
+                }
+            }
         }
         error("No path found")
     }
 
     fun singleOrNull(): Int? = connections.keys.singleOrNull()
 
-    fun addConnection(connection: Connection) {
+    private fun addConnection(connection: Connection) {
         update(connection.from) { addAll(connection.to) }
         connection.to.forEach { update(it) { add(connection.from) } }
     }
 
     fun dropOuterCircle() {
+        check(outerCircle.isNotEmpty()) { "Outer circle is empty" }
         for (light in outerCircle.toList()) {
-            val connected = connections[light] ?: continue
+            val connected = connections.getValue(light)
             connected.forEach { update(it) { remove(light) } }
             remove(light)
         }
     }
 
-    private fun update(from: Int, block: MutableList<Int>.() -> Unit) {
-        val list = connections.getOrPut(from) { mutableListOf() }
-        block(list)
-        when {
-            list.size == 4 -> outerCircle.remove(from)
-            else -> outerCircle.add(from)
-        }
+    private fun update(from: Int, block: MutableSet<Int>.() -> Unit) {
+        val neighbors = connections.getOrPut(from) { mutableSetOf() }
+        block(neighbors)
+        if (neighbors.size < 4) outerCircle.add(from) else outerCircle.remove(from)
     }
 
     private fun remove(light: Int) {
         connections.remove(light)
         outerCircle.remove(light)
     }
-
-    companion object {
-        fun build(connections: List<Connection>): Grid {
-            val grid = Grid()
-            for (connection in connections) grid.addConnection(connection)
-            return grid
-        }
-    }
 }
+
+private class Point(val x: Int, val y: Int)
 
 private class Connection(val from: Int, val to: List<Int>) {
 
