@@ -1,3 +1,5 @@
+import lib.rangeOfSize
+
 private const val START_SHIFT = 100_000_000_000_000
 
 fun main() = task(8) {
@@ -11,41 +13,36 @@ fun main() = task(8) {
             step++
         }
 
-        pattern.printValue()
         pattern.substring(spec.start - 1, spec.start - 1 + spec.length)
     }
 
     part2 { spec ->
-        val cache = mutableListOf<LongRange>()
+        val cachedSteps = mutableListOf<Step>()
 
-        fun findStep(index: Long): LongRange {
-            val cached = cache.find { index in it }
+        fun findStep(index: Long): Step {
+            val cached = cachedSteps.find { index in it.range }
             if (cached != null) return cached
 
-            var step = 0L
+            var step = 0
             var length = spec.seed.length.toLong()
             while (length <= index) {
                 step++
                 length += step
             }
 
-            return ((length - step)..<length).also { cache.add(it) }
+            return Step(step, length).also { cachedSteps.add(it) }
         }
 
         tailrec fun trackBack(index: Long): Char {
             if (index < spec.seed.length) return spec.seed[index.toInt()]
 
-            val stepRange = findStep(index)
-            return trackBack(stepRange.nextIndex(index))
+            val step = findStep(index)
+            return trackBack(step.sourceIndex(index))
         }
 
-        val start = START_SHIFT + spec.start - 1L
-        val password = StringBuilder()
-        for (i in 0..<spec.length) {
-            password.append(trackBack(start + i))
-        }
-
-        password.toString()
+        // Track back every password character
+        val passwordRange = (START_SHIFT + spec.start - 1L) rangeOfSize spec.length
+        passwordRange.map(::trackBack).joinToString("")
     }
 
     example(part1 = "dceacbed", "edebcaac") {
@@ -57,10 +54,14 @@ fun main() = task(8) {
     }
 }
 
-private fun LongRange.nextIndex(index: Long): Long {
-    val localIndex = index - first
-    val sourceStart = last - first
-    return sourceStart + sourceStart - localIndex
+private class Step(val step: Int, length: Long) {
+    val range: LongRange = (length - step) rangeOfSize step
+
+    fun sourceIndex(index: Long): Long {
+        val localIndex = index - range.first
+        val sourceStart = step - 1
+        return sourceStart + sourceStart - localIndex
+    }
 }
 
 private class PasswordSpec(
