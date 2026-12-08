@@ -106,7 +106,7 @@ class DayScope<T>(private val name: String) {
         val status = when (case.expected?.toString()) {
             answer.toString() -> "✅"
             null -> ""
-            else -> "❌ (${case.expected} != $answer)"
+            else -> "❌ (!= ${case.expected})"
         }
         println("${"$name:".padStart(10)} $answer $status")
         return parsingDuration to solvingDuration
