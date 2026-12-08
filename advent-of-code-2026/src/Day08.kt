@@ -1,4 +1,6 @@
 import lib.rangeOfSize
+import kotlin.math.ceil
+import kotlin.math.sqrt
 
 private const val START_SHIFT = 100_000_000_000_000
 
@@ -17,24 +19,23 @@ fun main() = task(8) {
     }
 
     part2 { spec ->
-        val cachedSteps = mutableListOf<Step>()
+        val seedLength = spec.seed.length
+
+        // Sum of an arithmetic progression: seedLength + step(step + 1) / 2
+        fun lengthAfter(step: Int): Long = seedLength + step.toLong() * (step + 1) / 2
 
         fun findStep(index: Long): Step {
-            val cached = cachedSteps.find { index in it.range }
-            if (cached != null) return cached
-
-            var step = 0
-            var length = spec.seed.length.toLong()
-            while (length <= index) {
-                step++
-                length += step
-            }
-
-            return Step(step, length).also { cachedSteps.add(it) }
+            // Solve the progression:
+            //   0 = step^2 + step - 2(length - seedLength)
+            // Quadratic formula: (-b + sqrt(b^2 - 4ac)) / 2a, with a = 1, b = 1, c = -2(length - seedLength):
+            //   (sqrt(1 + 8(length - seedLength)) - 1) / 2
+            val minimalLength = index + 1
+            val step = ceil((sqrt(1 + 8.0 * (minimalLength - seedLength)) - 1) / 2).toInt()
+            return Step(step, lengthAfter(step))
         }
 
         tailrec fun trackBack(index: Long): Char {
-            if (index < spec.seed.length) return spec.seed[index.toInt()]
+            if (index < seedLength) return spec.seed[index.toInt()]
 
             val step = findStep(index)
             return trackBack(step.sourceIndex(index))
